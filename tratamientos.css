@@ -63,3 +63,9 @@
   .focus-copy .button {max-width:100%;font-size:.72rem;padding-inline:1rem}
   .guides {padding-block:1rem}
 }
+
+/* Mantener el título de la portada dentro de la columna junto al aviso. */
+.cover-content { container-type: inline-size; }
+.cover-content h1 { font-size: min(10.65cqi, 10.5svh, 6.35rem); line-height: 1.04; }
+.onic-context, #especialidades .category-list a { text-decoration: underline; text-underline-offset: .2em; }
+#especialidades, #visitanos { scroll-margin-top: 6rem; }

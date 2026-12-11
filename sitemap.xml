@@ -1,15 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://onicbeauty.com/</loc></url>
   <url><loc>https://onicbeauty.com/estudio</loc></url>
   <url><loc>https://onicbeauty.com/servicios</loc></url>
   <url><loc>https://onicbeauty.com/resultados</loc></url>
   <url><loc>https://onicbeauty.com/opiniones</loc></url>
   <url><loc>https://onicbeauty.com/ubicacion</loc></url>
-  <url><loc>https://onicbeauty.com/microblading-madrid</loc></url>
-  <url><loc>https://onicbeauty.com/micropigmentacion-labios-madrid</loc></url>
-  <url><loc>https://onicbeauty.com/lifting-pestanas-madrid</loc></url>
-  <url><loc>https://onicbeauty.com/limpieza-facial-madrid</loc></url>
-  <url><loc>https://onicbeauty.com/velvet-brows-madrid</loc></url>
-  <url><loc>https://onicbeauty.com/eyeliner-difuminado-madrid</loc></url>
+  <url>
+    <loc>https://onicbeauty.com/microblading-madrid</loc>
+    <image:image><image:loc>https://onicbeauty.com/assets/instagram-microblading.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://onicbeauty.com/micropigmentacion-labios-madrid</loc>
+    <image:image><image:loc>https://onicbeauty.com/assets/instagram-lips.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://onicbeauty.com/lifting-pestanas-madrid</loc>
+    <image:image><image:loc>https://onicbeauty.com/assets/instagram-lashes.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://onicbeauty.com/limpieza-facial-madrid</loc>
+    <image:image><image:loc>https://onicbeauty.com/assets/instagram-facial.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://onicbeauty.com/velvet-brows-madrid</loc>
+    <image:image><image:loc>https://onicbeauty.com/assets/instagram-brows.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://onicbeauty.com/eyeliner-difuminado-madrid</loc>
+    <image:image><image:loc>https://onicbeauty.com/assets/instagram-eyeliner.webp</image:loc></image:image>
+  </url>
 </urlset>
