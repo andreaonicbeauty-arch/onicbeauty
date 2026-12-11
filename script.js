@@ -393,3 +393,21 @@ document.querySelectorAll("[data-carousel]").forEach((carousel) => {
     }
   }, { passive: true });
 })();
+
+// Keep the original consent panel and its controls in the document flow.
+// The deferred consent script has created the panel by DOMContentLoaded.
+document.addEventListener("DOMContentLoaded", () => {
+  const panel = document.querySelector("#onic-cookie-panel");
+  const settings = document.querySelector(".onic-cookie-settings");
+  const hero = document.querySelector(".cover-sticky, .inner-hero-copy, .hero-content, .focus-copy");
+  if (!panel || !settings || !hero) return;
+
+  hero.insertBefore(panel, hero.querySelector(".cover-bottom"));
+  // Move the same panel next to the footer before the existing handler focuses it.
+  settings.addEventListener("click", () => {
+    settings.after(panel);
+    requestAnimationFrame(() => {
+      if (!panel.hidden) panel.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+  }, { capture: true });
+});

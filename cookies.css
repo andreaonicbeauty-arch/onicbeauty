@@ -1,31 +1,48 @@
-.onic-cookie-banner {
-  position: fixed;
-  z-index: 10000;
-  left: 24px;
-  bottom: 24px;
-  width: min(580px, calc(100% - 120px));
-  max-height: calc(100dvh - 120px);
-  overflow-y: auto;
-  padding: 24px;
-  border: 1px solid #c9af7b;
-  border-radius: 8px;
+/* A consent decision is optional. Give the panel its own space beside or
+   below the first action, or next to its settings button in the footer. */
+#onic-cookie-panel {
+  position: relative;
+  z-index: 4;
+  width: min(100%, 520px);
+  min-width: 0;
+  margin: 24px 0 0;
+  padding: 18px 20px;
+  border: 1px solid #d6c6ae;
+  border-radius: 6px;
   background: #faf7f2;
   color: #211d1b;
-  box-shadow: 0 12px 48px #0004;
-  font: 400 14px/1.6 Manrope, Inter, system-ui, sans-serif;
+  box-shadow: 0 8px 26px #150f0914;
+  font: 400 14px/1.5 Manrope, Inter, system-ui, sans-serif;
   text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+  scroll-margin-block: 96px;
 }
-.onic-cookie-banner[hidden] { display: none; }
-.onic-cookie-banner h2 { margin: 0 0 10px; color: #211d1b; font: 400 23px/1.25 Georgia, serif; }
-.onic-cookie-banner p { margin: 0 0 14px; color: #403a32; font: inherit; }
-.onic-cookie-banner summary { width: fit-content; cursor: pointer; text-decoration: underline; }
-.onic-cookie-banner details p { margin-top: 12px; }
-.onic-cookie-banner a { color: #403a32; text-decoration: underline; }
-.onic-cookie-actions { display: flex; gap: 12px; margin-top: 18px; }
+#onic-cookie-panel[hidden] { display: none; }
+#onic-cookie-panel h2 { margin: 0 0 7px; color: #211d1b; font: 400 22px/1.2 Georgia, serif; }
+#onic-cookie-panel p { margin: 0; color: #403a32; font: inherit; max-width: none; padding: 0; }
+#onic-cookie-panel details { padding: 0; margin: 0; border: 0; background: transparent; }
+#onic-cookie-panel summary {
+  width: fit-content;
+  min-height: 40px;
+  padding: 10px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  color: #403a32;
+  font: 600 14px/1.4 Manrope, Inter, system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#onic-cookie-panel details p { margin-bottom: 12px; }
+#onic-cookie-panel a { color: #403a32; font: inherit; text-decoration: underline; }
+.onic-cookie-actions { display: flex; gap: 12px; margin-top: 4px; }
 .onic-cookie-actions button {
   flex: 1;
+  min-width: 0;
   min-height: 44px;
-  padding: 10px 16px;
+  padding: 10px 12px;
   border: 1px solid #211d1b;
   border-radius: 4px;
   background: #211d1b;
@@ -44,6 +61,48 @@
   cursor: pointer;
 }
 .onic-cookie-banner :focus-visible, .onic-cookie-settings:focus-visible { outline: 2px solid #926b23; outline-offset: 4px; }
+.site-footer #onic-cookie-panel { grid-column: 1 / -1; margin: 0; }
+body > #onic-cookie-panel { margin: 24px auto; width: min(520px, 92%); }
+.cover-sticky:has(> #onic-cookie-panel:not([hidden])) {
+  grid-template-rows: 1fr auto auto;
+  gap: 20px;
+}
+.cover-sticky > #onic-cookie-panel { margin: 0; }
+@media (min-width: 980px) {
+  .cover-sticky:has(> #onic-cookie-panel:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) min(37%, 410px);
+    grid-template-rows: 1fr auto;
+    gap: 32px;
+  }
+  .cover-sticky > #onic-cookie-panel { align-self: end; }
+  .cover-bottom { grid-column: 1 / -1; }
+}
+@media (max-width: 979px) {
+  .cover-story:has(#onic-cookie-panel:not([hidden])) .cover-sticky { position: relative; }
+  .cover-story:has(#onic-cookie-panel:not([hidden]))::after { display: none; }
+  .cover-sticky:has(#onic-cookie-panel:not([hidden])) .cover-content {
+    padding-bottom: 0;
+    transform: none;
+  }
+}
 @media (max-width: 719px) {
-  .onic-cookie-banner { left: 16px; bottom: calc(90px + env(safe-area-inset-bottom)); width: calc(100% - 32px); padding: 20px; }
+  #onic-cookie-panel { padding: 14px 15px; font-size: 13px; line-height: 1.45; }
+  #onic-cookie-panel h2 { font-size: 20px; }
+  .cover-sticky:has(#onic-cookie-panel:not([hidden])) { padding-top: 84px; gap: 16px; }
+  .cover-sticky:has(#onic-cookie-panel:not([hidden])) .cover-copy { margin-bottom: 14px; }
+  .cover-sticky:has(#onic-cookie-panel:not([hidden])) .eyebrow { margin-bottom: 12px; }
+  .cover-sticky:has(#onic-cookie-panel:not([hidden])) h1 { margin-bottom: 14px; }
+  .cover-sticky:has(#onic-cookie-panel:not([hidden])) .video-shade {
+    background: linear-gradient(90deg, #180e0ba8, #180e0b42), linear-gradient(#14090833, #170d0966 42%, #170d0900);
+  }
+  /* Leave room for WhatsApp next to the menu instead of covering consent controls. */
+  body:has(#onic-cookie-panel:not([hidden])) .whatsapp-float {
+    top: 16px;
+    right: 80px;
+    bottom: auto;
+    width: 44px;
+    height: 44px;
+  }
+  .home-video-page:has(#onic-cookie-panel:not([hidden])) .whatsapp-float { top: 10px; }
+  body:has(#onic-cookie-panel:not([hidden])) .whatsapp-float svg { width: 26px; height: 26px; }
 }
