@@ -21,7 +21,6 @@
 .inner-page [data-inner-float] { transform: translate3d(0, var(--inner-float, 0px), 0) rotate(var(--inner-rotate, 0deg)); }
 .inner-page :is(.inner-photo, .editorial-photo, .gallery-photo, .carousel-slide, .motion-frame) > img[data-inner-shift] { position: absolute; inset: -12% 0; width: 100%; height: 124%; max-width: none; object-fit: cover; object-position: var(--inner-position, 50% 50%); transform: translate3d(0, var(--inner-y, 0px), 0) scale(var(--inner-scale, 1.025)); filter: saturate(.95); animation: none; }
 .inner-page img[src*="inner-tools"] { --inner-position: 70% 50%; }
-.inner-page .depth-live > img[data-inner-shift], .inner-page [data-inner-float].depth-live { will-change: transform; }
 .inner-page .inner-stamp { position: absolute; right: 0; top: 0; writing-mode: vertical-rl; font: .65rem Arial, sans-serif; letter-spacing: .12em; padding-top: 6px; }
 .inner-page .depth-inset figcaption { position: absolute; z-index: 2; inset: auto 0 0; padding: 25px 16px 14px; font: italic 1.35rem Georgia, serif; color: #fffefa; background: linear-gradient(transparent, #1a1b17b3); }
 .inner-page .inner-image-note { font-size: .6rem; color: #75776d; margin-top: 16px; }
@@ -121,7 +120,7 @@
 .inner-page .review-list blockquote::before { content: '“'; position: absolute; top: 22px; left: 0; font: 3.5rem Georgia,serif; color: #939e82; }
 .inner-page .review-source { margin: 18px 0; font: .7rem Arial,sans-serif; color: #747b6b; }
 .inner-page .inner-hero--location .depth-main { width: 91%; height: 430px; }
-.inner-page .inner-hero--location .depth-composition { min-height: 460px; padding: 0; }
+.inner-page .inner-hero--location .depth-composition { min-height: 460px; padding: 0 24px 0 0; }
 .inner-page .location { gap: 34px; background: transparent; padding-top: 20px; }
 .inner-page .location-panel { padding: 38px; background: #fffefa; border: 1px solid #d8d7cc; }
 .inner-page .location-panel > p { line-height: 1.8; }
@@ -138,7 +137,6 @@
 .inner-page .panorama-section { padding-top: 10px; }
 .inner-page .panorama-section .editorial-photo { aspect-ratio: 2.4; }
 .inner-page .photo-note { font-size: .64rem; line-height: 1.8; }
-.inner-page.inner-motion-still :is([data-inner-float], img[data-inner-shift], .brand-logo) { transform: none !important; }
 @media (max-width: 1100px) {
   .inner-page .inner-hero h1 { font-size: 3.7rem; }
   .inner-page .depth-main { height: 440px; }

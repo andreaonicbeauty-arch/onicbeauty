@@ -1,0 +1,65 @@
+.guides {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));
+  padding:1.2rem clamp(20px,5vw,95px);
+  gap:0 2.2rem;
+  color:var(--moss);
+  background:var(--ivory);
+}
+.guides a {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:.5rem;
+  padding:1rem 0;
+  border-bottom:1px solid #b8ac99;
+  font-size:clamp(.92rem,1.08vw,1.16rem);
+  font-weight:550;
+}
+.guides a:hover,.guides a:focus-visible { color:#754321; border-color:currentColor }
+.guides span { color:#88652c }
+.focus-hero,.focus-info {
+  display:grid;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+  gap:6vw;
+  padding:clamp(7.5rem,10vw,11rem) 7vw 5rem;
+  align-items:center;
+  background:radial-gradient(ellipse at 85% 15%,#545a44,transparent 58%),#16251f;
+  color:var(--ivory);
+}
+.focus-copy h1,.focus-info h2 {
+  font:400 clamp(2.5rem,5.2vw,6.6rem)/1.04 Georgia,serif;
+  letter-spacing:-.045em;
+  margin:1.3rem 0;
+  color:inherit;
+  text-wrap:balance;
+}
+.focus-copy h1 em { color:#e7c68e }
+.focus-copy .eyebrow,.focus-info .eyebrow {color:#ebcc96}
+.focus-copy p,.focus-info p:not(.eyebrow) {max-width:51ch; font-size:clamp(1rem,1.2vw,1.25rem); color:#f2eade; line-height:1.7; margin:1.5rem 0}
+.focus-address {display:block;margin-top:1.8rem;font-size:.92rem;color:#efe2cf}
+.focus-hero figure {margin:0;position:relative}
+.focus-image {overflow:hidden;height:clamp(430px,65svh,770px);border-radius:48% 48% 4px 4px}
+.focus-image img {width:100%;height:100%;object-fit:cover;object-position:center}
+.focus-hero figcaption {padding-top:1rem;text-align:center;font-size:.9rem}
+.focus-info {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  padding-block:clamp(3.2rem,7vw,7.5rem);
+  align-items:start;
+  background:#201b19;
+}
+.focus-info h2 {font-size:clamp(2rem,3.8vw,4.4rem)}
+.focus-info .category-list {display:block}
+.focus-info .category-list h2 {margin-top:0;font-size:clamp(1.7rem,2.4vw,2.6rem)}
+.focus-info .category-list summary {color:var(--ivory);font-size:1.08rem;line-height:1.45}
+.focus-info .category-list p {font-size:1rem}
+.focus-info a,.focus-address:hover,.focus-hero figcaption a:hover {text-decoration:underline;text-underline-offset:.25em}
+@media(max-width:850px) {
+  .focus-hero,.focus-info {grid-template-columns:100%;gap:2.5rem;padding-inline:6vw}
+  .focus-hero {padding-block:7rem 2.6rem}
+  .focus-copy h1 {font-size:min(9.8vw,4.6rem)}
+  .focus-image {height:min(105vw,540px)}
+  .focus-hero figure {margin:auto;width:min(100%,430px)}
+  .focus-copy .button {max-width:100%;font-size:.72rem;padding-inline:1rem}
+  .guides {padding-block:1rem}
+}

@@ -5,12 +5,14 @@ if (menuToggle && siteNav) {
   menuToggle.addEventListener("click", () => {
     const isOpen = siteNav.classList.toggle("is-open");
     menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute("aria-label", isOpen ? "Cerrar menú" : "Abrir menú");
   });
 
   siteNav.addEventListener("click", (event) => {
     if (event.target instanceof HTMLAnchorElement) {
       siteNav.classList.remove("is-open");
       menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Abrir menú");
     }
   });
 
@@ -18,6 +20,7 @@ if (menuToggle && siteNav) {
     if (event.key === "Escape" && siteNav.classList.contains("is-open")) {
       siteNav.classList.remove("is-open");
       menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Abrir menú");
       menuToggle.focus();
     }
   });
@@ -43,7 +46,9 @@ document.querySelectorAll("video[data-autoplay-on-view]").forEach((video) => {
   if (reducedMotion.matches) return;
   const startVideo = () => {
     video.muted = true;
-    video.autoplay = true;
+    reducedMotion.addEventListener("change", () => {
+      if (reducedMotion.matches) video.pause();
+    }, { once: true });
     // Keep native controls available if the browser declines automatic playback.
     video.play().catch(() => {});
   };
@@ -55,143 +60,133 @@ document.querySelectorAll("video[data-autoplay-on-view]").forEach((video) => {
     if (!entries.some((entry) => entry.isIntersecting)) return;
     observer.disconnect();
     // Never override playback or a pause already chosen by the visitor.
-    if (video.paused && video.currentTime === 0) startVideo();
+    if (!reducedMotion.matches && video.paused && video.currentTime === 0) startVideo();
   }, { threshold: 0 });
   observer.observe(video);
 });
 
-// Parallax starts automatically; carousel autoplay still follows the system preference.
-document.documentElement.classList.add("motion-enabled");
-document.documentElement.classList.remove("motion-disabled");
-try { localStorage.removeItem("onic-motion"); } catch {}
-document.querySelectorAll(".brand-logo").forEach((logo) => {
-  logo.dataset.parallax = "5";
-  logo.dataset.depth = "4";
-});
+// Use the measured sticky height: on mobile, 100svh and innerHeight can differ.
+const cover = document.querySelector("[data-cover]");
+const story = document.querySelector("[data-film]");
+const chapters = Array.from(document.querySelectorAll(".film-chapter"));
+const header = document.querySelector(".video-header");
+const compact = window.matchMedia("(max-width: 719px)");
+const shortScreen = window.matchMedia("(max-height: 520px)");
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const smoothStep = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
-// One on-demand animation loop for all photographic layers. Native scrolling stays intact.
-const parallaxElements = Array.from(document.querySelectorAll("[data-parallax]"));
-const filmScenes = Array.from(document.querySelectorAll("[data-film]")).map((element) => {
-  element.classList.add("film-ready");
-  return { element, copies: Array.from(element.querySelectorAll("[data-film-copy]")), progress: 0 };
-});
-if (parallaxElements.length || filmScenes.length) {
-  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-  const layers = parallaxElements.map((element) => ({
+function pinnedProgress(section) {
+  const rect = section.getBoundingClientRect();
+  const travel = rect.height - section.firstElementChild.offsetHeight;
+  return travel > 0 ? clamp(-rect.top / travel) : 0;
+}
+
+// Each photo has 12% of extra height above and below its frame.
+// Measure the stationary parent, never a layer that is moving inside it.
+const layers = Array.from(document.querySelectorAll("[data-parallax], [data-inner-shift], [data-inner-float]"), (element) => {
+  const floating = element.hasAttribute("data-inner-float");
+  return {
     element,
-    scene: element.closest("[data-parallax-scene]") || element.parentElement,
-    speed: Number(element.dataset.parallax) || 0,
-    depth: Number(element.dataset.depth) || 0,
-    tilt: Number(element.dataset.tilt) || 0,
-    y: 0,
+    frame: element.parentElement,
+    speed: Number(element.dataset.innerShift ?? element.dataset.innerFloat ?? element.dataset.parallax),
+    property: floating ? "--inner-float" : "--inner-y",
+    floating,
     visible: true,
-  }));
-  const coverStory = document.querySelector(".cover-story");
-  const header = document.querySelector(".video-header");
-  let frameId = 0;
-  let pointerX = 0;
-  let pointerY = 0;
-  let currentX = 0;
-  let currentY = 0;
-
-  const render = () => {
-    frameId = 0;
-    if (document.hidden) return;
-    const height = window.innerHeight;
-    const mobileFactor = window.innerWidth < 720 ? 0.75 : 1;
-    currentX += (pointerX - currentX) * 0.085;
-    currentY += (pointerY - currentY) * 0.085;
-    let unsettled = Math.abs(pointerX - currentX) + Math.abs(pointerY - currentY) > 0.002;
-
-    // Read geometry together before writing styles, avoiding layout thrashing.
-    const storyRect = coverStory?.getBoundingClientRect();
-    const coverProgress = storyRect ? Math.max(0, Math.min(1, -storyRect.top / Math.max(1, storyRect.height - height))) : 0;
-    const measurements = layers.filter((layer) => layer.visible).map((layer) => {
-      const rect = layer.scene.getBoundingClientRect();
-      const progress = layer.scene.classList.contains("cover-sticky")
-        ? coverProgress * 1.6 - 0.35
-        : Math.max(-1, Math.min(1, (height / 2 - rect.top - rect.height / 2) / ((height + rect.height) / 2)));
-      const frame = layer.element.parentElement.getBoundingClientRect();
-      const brand = layer.element.classList.contains("brand-logo");
-      const travel = brand ? 5 : layer.element.tagName === "IMG"
-        ? Math.max(0, frame.height * 0.24 - layer.depth * 0.5 - frame.width * 0.016 - 5)
-        : Infinity;
-      const target = Math.max(-travel, Math.min(travel, progress * layer.speed * (brand ? 1 : 4) * mobileFactor));
-      return { layer, progress, target };
-    });
-    const filmMeasurements = filmScenes.map((scene) => {
-      const rect = scene.element.getBoundingClientRect();
-      return { scene, target: Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height - height))), visible: rect.bottom > 0 && rect.top < height };
-    });
-
-    measurements.forEach(({ layer, progress, target }) => {
-      layer.y += (target - layer.y) * 0.11;
-      unsettled ||= Math.abs(target - layer.y) > 0.1;
-      layer.element.style.setProperty("--parallax-y", `${layer.y.toFixed(2)}px`);
-      layer.element.style.setProperty("--depth-x", `${(currentX * layer.depth * mobileFactor).toFixed(2)}px`);
-      layer.element.style.setProperty("--depth-y", `${(currentY * layer.depth * mobileFactor).toFixed(2)}px`);
-      layer.element.style.setProperty("--photo-zoom", (1.04 + Math.abs(progress) * 0.08 * mobileFactor).toFixed(4));
-      layer.element.style.setProperty("--photo-roll", `${(progress * layer.tilt * mobileFactor).toFixed(3)}deg`);
-    });
-    const smoothRange = (value, start, end) => {
-      const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
-      return t * t * (3 - 2 * t);
-    };
-    filmMeasurements.forEach(({ scene, target, visible }) => {
-      if (!visible) return;
-      scene.progress += (target - scene.progress) * 0.12;
-      unsettled ||= Math.abs(target - scene.progress) > 0.0005;
-      const p = scene.progress;
-      const product = smoothRange(p, 0.2, 0.48);
-      const petals = smoothRange(p, 0.36, 0.65);
-      const alphas = [1 - smoothRange(p, 0.12, 0.32), smoothRange(p, 0.32, 0.45) * (1 - smoothRange(p, 0.64, 0.78)), smoothRange(p, 0.78, 0.92)];
-      scene.element.style.setProperty("--film-p", p.toFixed(4));
-      scene.element.style.setProperty("--film-product", product.toFixed(4));
-      scene.element.style.setProperty("--film-petals", petals.toFixed(4));
-      scene.copies.forEach((copy, index) => {
-        copy.style.setProperty("--film-copy-alpha", alphas[index].toFixed(4));
-        copy.inert = alphas[index] < 0.5;
-        copy.setAttribute("aria-hidden", String(alphas[index] < 0.5));
-      });
-    });
-    coverStory?.style.setProperty("--cover-progress", coverProgress.toFixed(4));
-    header?.classList.toggle("is-scrolled", window.scrollY > height * 0.8);
-    if (unsettled) schedule();
   };
+});
 
-  const schedule = () => {
-    if (!frameId && !document.hidden) frameId = requestAnimationFrame(render);
-  };
-
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        layers.filter((layer) => layer.scene === entry.target).forEach((layer) => { layer.visible = entry.isIntersecting; });
-      });
-      schedule();
-    }, { rootMargin: "120px" });
-    new Set(layers.map((layer) => layer.scene)).forEach((scene) => observer.observe(scene));
+let frameId = 0;
+let currentChapter = -1;
+function renderMotion() {
+  frameId = 0;
+  if (document.hidden) return;
+  const height = window.innerHeight;
+  const enabled = !reducedMotion.matches;
+  const pinned = enabled && !shortScreen.matches;
+  const coverProgress = cover && pinned ? pinnedProgress(cover.parentElement) : 0;
+  const filmProgress = story && pinned ? pinnedProgress(story) : 0;
+  const measurements = [];
+  if (enabled) {
+    for (const layer of layers) {
+      if (!layer.visible || layer.element.closest(".carousel-slide:not(.is-active)")) continue;
+      const rect = layer.frame.getBoundingClientRect();
+      if (rect.height === 0) continue;
+      const distance = (height - 2 * rect.top - rect.height) / (height + rect.height);
+      const max = layer.floating ? 48 : rect.height * 0.115;
+      const speed = Math.max(-max, Math.min(max, layer.speed)) * (compact.matches ? 0.72 : 1);
+      measurements.push([layer, speed * Math.max(-1, Math.min(1, distance))]);
+    }
   }
 
-  window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", schedule, { passive: true });
-  window.addEventListener("pointermove", (event) => {
-    if (!finePointer.matches) return;
-    pointerX = event.clientX / window.innerWidth - 0.5;
-    pointerY = event.clientY / window.innerHeight - 0.5;
-    schedule();
-  }, { passive: true });
-  document.documentElement.addEventListener("pointerleave", () => {
-    pointerX = pointerY = 0;
-    schedule();
+  header?.classList.toggle("is-scrolled", window.scrollY > 40);
+  if (!enabled) return;
+  for (const [layer, y] of measurements) {
+    layer.element.style.setProperty(layer.property, y.toFixed(2) + "px");
+  }
+  if (cover) cover.style.setProperty("--cover-progress", coverProgress.toFixed(4));
+  if (!story || !pinned) return;
+
+  // One continuous reveal per chapter. The matte slides up as the photo drifts down inside it.
+  const cursor = filmProgress * (chapters.length - 1);
+  const active = Math.round(cursor);
+  story.style.setProperty("--film-p", filmProgress.toFixed(4));
+  chapters.forEach((chapter, i) => {
+    const enter = i === 0 ? 1 : smoothStep((cursor - i + 0.78) / 0.56);
+    const leave = i === chapters.length - 1 ? 0 : smoothStep((cursor - i - 0.22) / 0.56);
+    chapter.style.setProperty("--entry", enter.toFixed(4));
+    chapter.style.setProperty("--exit", leave.toFixed(4));
+    if (active !== currentChapter) chapter.inert = active !== i;
   });
-  document.addEventListener("visibilitychange", () => {
-    cancelAnimationFrame(frameId);
-    frameId = 0;
-    if (!document.hidden) schedule();
-  });
-  schedule();
+  if (active !== currentChapter) {
+    story.querySelector(".film-progress span").textContent = String(active + 1).padStart(2, "0");
+    currentChapter = active;
+  }
 }
+
+function scheduleMotion() {
+  if (!frameId && !document.hidden && (header || !reducedMotion.matches)) {
+    frameId = requestAnimationFrame(renderMotion);
+  }
+}
+
+if ("IntersectionObserver" in window && layers.length) {
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      for (const layer of layers) {
+        if (layer.frame === entry.target) layer.visible = entry.isIntersecting;
+      }
+    }
+    scheduleMotion();
+  }, { rootMargin: "120px" });
+  layers.forEach(({ frame }) => observer.observe(frame));
+}
+
+function syncMotion() {
+  const pin = !reducedMotion.matches && !shortScreen.matches;
+  cover?.parentElement.classList.toggle("cover-ready", pin);
+  story?.classList.toggle("film-ready", pin);
+  if (!pin) {
+    cover?.style.removeProperty("--cover-progress");
+    chapters.forEach((chapter) => { chapter.inert = false; });
+    currentChapter = -1;
+  }
+  if (reducedMotion.matches) {
+    document.querySelectorAll(".will-reveal").forEach((el) => el.classList.remove("will-reveal"));
+    layers.forEach(({ element, property }) => element.style.removeProperty(property));
+  }
+  scheduleMotion();
+}
+window.addEventListener("scroll", scheduleMotion, { passive: true });
+window.addEventListener("resize", scheduleMotion);
+window.addEventListener("pageshow", scheduleMotion);
+document.addEventListener("visibilitychange", () => {
+  cancelAnimationFrame(frameId);
+  frameId = 0;
+  scheduleMotion();
+});
+reducedMotion.addEventListener("change", syncMotion);
+shortScreen.addEventListener("change", syncMotion);
+syncMotion();
 
 // Content remains visible without JavaScript or IntersectionObserver support.
 const revealElements = document.querySelectorAll("[data-reveal]");
@@ -210,14 +205,12 @@ if ("IntersectionObserver" in window && !reducedMotion.matches) {
   });
 }
 
-const cover = document.querySelector("[data-cover]");
 if (cover) {
   const slides = Array.from(cover.querySelectorAll("[data-cover-slide]"));
   const pauseButton = cover.querySelector("[data-cover-pause]");
   let activeIndex = 0;
   let timerId = 0;
   let userPaused = false;
-  let hovered = false;
   let inView = true;
   const show = (index) => {
     activeIndex = (index + slides.length) % slides.length;
@@ -235,17 +228,41 @@ if (cover) {
     pauseButton.setAttribute("aria-label", paused ? "Reanudar presentación de portada" : "Pausar presentación de portada");
     pauseButton.textContent = reducedMotion.matches ? "Manual" : userPaused ? "Reanudar" : "Pausar";
     pauseButton.disabled = reducedMotion.matches;
-    if (!paused && !hovered && inView && !document.hidden && !cover.contains(document.activeElement)) {
+    cover.querySelector(".cover-caption").setAttribute("aria-live", paused ? "polite" : "off");
+    if (!paused && inView && !document.hidden) {
       timerId = window.setInterval(() => show(activeIndex + 1), 6500);
     }
   };
-  cover.querySelector("[data-cover-prev]").addEventListener("click", () => { userPaused = true; show(activeIndex - 1); syncPlayback(); });
-  cover.querySelector("[data-cover-next]").addEventListener("click", () => { userPaused = true; show(activeIndex + 1); syncPlayback(); });
+  cover.querySelector("[data-cover-prev]").addEventListener("click", () => manualStep(-1));
+  cover.querySelector("[data-cover-next]").addEventListener("click", () => manualStep(+1));
   pauseButton.addEventListener("click", () => { userPaused = !userPaused; syncPlayback(); });
-  cover.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") { hovered = true; syncPlayback(); } });
-  cover.addEventListener("pointerleave", () => { hovered = false; syncPlayback(); });
-  cover.addEventListener("focusin", syncPlayback);
-  cover.addEventListener("focusout", () => setTimeout(syncPlayback, 0));
+  cover.addEventListener("focusin", (event) => {
+    if (event.target !== pauseButton && event.target.matches(":focus-visible")) {
+      userPaused = true;
+      syncPlayback();
+    }
+  });
+  const manualStep = (direction) => {
+    userPaused = true;
+    show(activeIndex + direction);
+    syncPlayback();
+  };
+  cover.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    manualStep(event.key === "ArrowRight" ? 1 : -1);
+  });
+  let origin;
+  cover.addEventListener("touchstart", (event) => {
+    origin = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  cover.addEventListener("touchend", (event) => {
+    if (!origin || event.touches.length) return;
+    const dx = event.changedTouches[0].clientX - origin.clientX;
+    const dy = event.changedTouches[0].clientY - origin.clientY;
+    if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.6)) manualStep(dx < 0 ? 1 : -1);
+    origin = null;
+  }, { passive: true });
   document.addEventListener("visibilitychange", syncPlayback);
   reducedMotion.addEventListener("change", syncPlayback);
   if ("IntersectionObserver" in window) {
@@ -281,9 +298,11 @@ document.querySelectorAll("[data-carousel]").forEach((carousel) => {
 
     slides.forEach((slide, slideIndex) => {
       slide.classList.toggle("is-active", slideIndex === activeIndex);
+      slide.inert = slideIndex !== activeIndex;
       slide.setAttribute("aria-hidden", String(slideIndex !== activeIndex));
     });
 
+    scheduleMotion();
     dotsWrap?.querySelectorAll("button").forEach((dot, dotIndex) => {
       dot.classList.toggle("is-active", dotIndex === activeIndex);
       dot.setAttribute("aria-current", dotIndex === activeIndex ? "true" : "false");
@@ -345,3 +364,32 @@ document.querySelectorAll("[data-carousel]").forEach((carousel) => {
   document.addEventListener("visibilitychange", syncAutoplay);
   syncAutoplay();
 });
+
+// WhatsApp stays a native link. The existing pixel owns loading, consent and PageView.
+(() => {
+  const maxAge = 180 * 24 * 60 * 60 * 1000;
+  let lastContact = -Infinity;
+
+  document.addEventListener("click", (event) => {
+    if (!event.isTrusted || event.defaultPrevented || event.button !== 0) return;
+    const link = event.target.closest("a[href]");
+    if (!link || link.protocol !== "https:" || !["wa.me", "api.whatsapp.com"].includes(link.hostname)) return;
+    if (typeof window.fbq !== "function" || !window.onicMarketingConsent) return;
+
+    try {
+      // Read again at click time, including after a revocation in another tab.
+      const saved = JSON.parse(localStorage.getItem("onic-marketing-consent-v1"));
+      if (saved?.accepted !== true || !Number.isFinite(saved.time)) return;
+      const age = Date.now() - saved.time;
+      if (age < 0 || age >= maxAge) return;
+
+      const now = performance.now();
+      if (now - lastContact < 800) return;
+      lastContact = now;
+      // Never pass the telephone number, message, URL or other parameters.
+      window.fbq("track", "Contact");
+    } catch {
+      // Storage and tracking may be blocked. Never delay or cancel navigation.
+    }
+  }, { passive: true });
+})();
